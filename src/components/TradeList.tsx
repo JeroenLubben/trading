@@ -49,9 +49,9 @@ export function TradeList({ trades, onChanged, onEdit }: Props) {
               <span className={pnlClass}>{fmtMoney(t.realized_pnl)}</span>
               {r != null && <span className="r-badge">{r.toFixed(2)}R</span>}
             </div>
-            {(t.tags.length > 0 || t.note) && (
+            {((t.tags?.length ?? 0) > 0 || t.note) && (
               <div className="trade-card-tags">
-                {t.tags.map((tag) => (
+                {(t.tags ?? []).map((tag) => (
                   <span key={tag} className="chip small">
                     {tag}
                   </span>
