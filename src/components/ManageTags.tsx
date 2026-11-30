@@ -32,13 +32,21 @@ export function ManageTags({ userId, onClose }: Props) {
   const addTag = async (category: TagCategory, label: string) => {
     const trimmed = label.trim()
     if (!trimmed) return
-    await supabase.from('tag_options').insert({ user_id: userId, category, label: trimmed })
+    const { error } = await supabase.from('tag_options').insert({ user_id: userId, category, label: trimmed })
+    if (error) {
+      alert(error.message)
+      return
+    }
     setNewLabels((l) => ({ ...l, [category]: '' }))
     load()
   }
 
   const deleteTag = async (id: string) => {
-    await supabase.from('tag_options').delete().eq('id', id)
+    const { error } = await supabase.from('tag_options').delete().eq('id', id)
+    if (error) {
+      alert(error.message)
+      return
+    }
     load()
   }
 
@@ -46,7 +54,11 @@ export function ManageTags({ userId, onClose }: Props) {
     const rows = TAG_CATEGORIES.flatMap((category) =>
       STARTER_TAGS[category].map((label) => ({ user_id: userId, category, label })),
     )
-    await supabase.from('tag_options').insert(rows)
+    const { error } = await supabase.from('tag_options').insert(rows)
+    if (error) {
+      alert(error.message)
+      return
+    }
     load()
   }
 

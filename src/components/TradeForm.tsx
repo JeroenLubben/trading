@@ -168,9 +168,19 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
       note: form.note.trim() || null,
     }
 
-    const { error: saveError } = isEdit
-      ? await supabase.from('trades').update(payload).eq('id', trade.id)
-      : await supabase.from('trades').insert({ ...payload, user_id: userId })
+    const save = (p: Partial<typeof payload>) =>
+      isEdit
+        ? supabase.from('trades').update(p).eq('id', trade.id)
+        : supabase.from('trades').insert({ ...p, user_id: userId })
+
+    let { error: saveError } = await save(payload)
+
+    // tags/note columns may not exist yet (migration not run) — fall back to
+    // saving the rest of the trade rather than blocking on it entirely.
+    if (saveError && /column/i.test(saveError.message) && /tags|note/i.test(saveError.message)) {
+      const { tags: _tags, note: _note, ...corePayload } = payload
+      ;({ error: saveError } = await save(corePayload))
+    }
 
     setSaving(false)
     if (saveError) {
