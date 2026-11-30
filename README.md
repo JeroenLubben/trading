@@ -56,20 +56,44 @@ If you rename the repository, update the `base` path in `vite.config.ts` to matc
 ## Notes on the data model
 
 Each trade stores: date, time, symbol, direction (long/short), position size,
-entry/exit price, stop loss, take profit, risk amount ($), and realized P&L
-($). R-multiple (P&L ÷ risk) is computed in the app, not stored, so it's
-always consistent with whatever you edit. Trades can be edited or deleted
-after logging (tap the pencil/× on a trade card).
+entry/exit price, stop loss, take profit, risk amount ($), realized P&L ($),
+tap-to-select tags, and an optional free-text note. R-multiple (P&L ÷ risk)
+is computed in the app, not stored, so it's always consistent with whatever
+you edit. Trades can be edited or deleted after logging (tap the pencil/× on
+a trade card).
+
+Tags are grouped into four fixed categories (mistakes/lessons, setup/
+strategy, mindset/emotion, market conditions) but the tags themselves are
+entirely user-managed — add/remove them from the "Manage tags" screen (gear
+icon in the header), no code changes needed.
 
 This is intentionally a small, personal-scope v1 — no shared/multi-user
-features, no broker integration. Easy things to add later: trade notes/tags,
-CSV export.
+features, no broker integration. Easy things to add later: CSV export,
+tag-based analytics breakdowns.
 
 ## Updating an already-deployed database
 
-If you already ran `schema.sql` against a live Supabase project before the
-`fees` column was removed, drop it manually once in the SQL Editor:
+Run these once in the SQL Editor for each change made after your first
+`schema.sql` run:
 
 ```sql
+-- fees field removed
 alter table trades drop column if exists fees;
+
+-- tags and notes
+alter table trades add column if not exists tags text[] not null default '{}';
+alter table trades add column if not exists note text;
+
+create table if not exists tag_options (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  category text not null check (category in ('mistake', 'setup', 'mindset', 'market')),
+  label text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tag_options_user_id_category_idx on tag_options (user_id, category);
+alter table tag_options enable row level security;
+create policy "Users can view their own tag options" on tag_options for select using (auth.uid() = user_id);
+create policy "Users can insert their own tag options" on tag_options for insert with check (auth.uid() = user_id);
+create policy "Users can delete their own tag options" on tag_options for delete using (auth.uid() = user_id);
 ```

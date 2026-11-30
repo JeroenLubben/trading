@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Direction, Trade } from '../types'
 import { calcPosition, outcomeResult, riskAmountFromPct } from '../lib/positionCalc'
 import type { Outcome } from '../lib/positionCalc'
+import { TagPicker } from './TagPicker'
 
 const todayISO = () => new Date().toISOString().slice(0, 10)
 const nowHM = () => new Date().toTimeString().slice(0, 5)
@@ -29,6 +30,8 @@ interface FormState {
   exit_price: string
   risk_amount: string
   realized_pnl: string
+  tags: string[]
+  note: string
 }
 
 const numToStr = (v: number | null) => (v == null ? '' : String(v))
@@ -48,6 +51,8 @@ const emptyForm = (): FormState => ({
   exit_price: '',
   risk_amount: '',
   realized_pnl: '',
+  tags: [],
+  note: '',
 })
 
 const inferOutcome = (pnl: number | null): Outcome => {
@@ -74,6 +79,8 @@ const formFromTrade = (t: Trade): FormState => {
     exit_price: numToStr(t.exit_price),
     risk_amount: numToStr(t.risk_amount),
     realized_pnl: numToStr(t.realized_pnl),
+    tags: t.tags ?? [],
+    note: t.note ?? '',
   }
 }
 
@@ -157,6 +164,8 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
       take_profit: toNumber(form.take_profit),
       risk_amount: toNumber(form.risk_amount),
       realized_pnl: toNumber(form.realized_pnl),
+      tags: form.tags,
+      note: form.note.trim() || null,
     }
 
     const { error: saveError } = isEdit
@@ -327,6 +336,18 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
           />
         </label>
       </div>
+
+      <TagPicker selected={form.tags} onChange={(tags) => set('tags', tags)} />
+
+      <label className="note-label">
+        Note (optional)
+        <textarea
+          rows={2}
+          placeholder="Anything a tag didn't cover…"
+          value={form.note}
+          onChange={(e) => set('note', e.target.value)}
+        />
+      </label>
 
       {error && <p className="form-error">{error}</p>}
 

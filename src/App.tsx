@@ -5,6 +5,7 @@ import { Auth } from './components/Auth'
 import { TradeForm } from './components/TradeForm'
 import { TradeList } from './components/TradeList'
 import { Analytics } from './components/Analytics'
+import { ManageTags } from './components/ManageTags'
 import type { Trade } from './types'
 import './App.css'
 
@@ -18,6 +19,7 @@ function App() {
   const [tab, setTab] = useState<Tab>('log')
   const [showForm, setShowForm] = useState(false)
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null)
+  const [showManageTags, setShowManageTags] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -53,13 +55,24 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>Trading Log</h1>
-        <button className="text-btn" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </button>
+        <div className="header-actions">
+          <button
+            className="icon-btn"
+            onClick={() => setShowManageTags(true)}
+            aria-label="Manage tags"
+          >
+            ⚙
+          </button>
+          <button className="text-btn" onClick={() => supabase.auth.signOut()}>
+            Sign out
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
-        {showForm || editingTrade ? (
+        {showManageTags ? (
+          <ManageTags userId={session.user.id} onClose={() => setShowManageTags(false)} />
+        ) : showForm || editingTrade ? (
           <TradeForm
             userId={session.user.id}
             trade={editingTrade ?? undefined}
@@ -84,7 +97,7 @@ function App() {
         )}
       </main>
 
-      {!showForm && !editingTrade && (
+      {!showForm && !editingTrade && !showManageTags && (
         <nav className="bottom-nav">
           <button className={tab === 'log' ? 'active' : ''} onClick={() => setTab('log')}>
             Log

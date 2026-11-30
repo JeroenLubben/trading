@@ -14,10 +14,38 @@ create table if not exists trades (
   take_profit numeric,
   risk_amount numeric,
   realized_pnl numeric,
+  tags text[] not null default '{}',
+  note text,
   created_at timestamptz not null default now()
 );
 
 create index if not exists trades_user_id_trade_date_idx on trades (user_id, trade_date desc);
+
+-- User-managed tap-to-select tags, grouped into fixed categories. Editable
+-- entirely in-app (Manage tags screen) — no code changes needed to add more.
+create table if not exists tag_options (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  category text not null check (category in ('mistake', 'setup', 'mindset', 'market')),
+  label text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists tag_options_user_id_category_idx on tag_options (user_id, category);
+
+alter table tag_options enable row level security;
+
+create policy "Users can view their own tag options"
+  on tag_options for select
+  using (auth.uid() = user_id);
+
+create policy "Users can insert their own tag options"
+  on tag_options for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can delete their own tag options"
+  on tag_options for delete
+  using (auth.uid() = user_id);
 
 -- Row-level security: every row is scoped to the signed-in user (auth.uid()).
 -- Even with the public anon key exposed in the client bundle, nobody can read

@@ -49,6 +49,16 @@ export function TradeList({ trades, onChanged, onEdit }: Props) {
               <span className={pnlClass}>{fmtMoney(t.realized_pnl)}</span>
               {r != null && <span className="r-badge">{r.toFixed(2)}R</span>}
             </div>
+            {(t.tags.length > 0 || t.note) && (
+              <div className="trade-card-tags">
+                {t.tags.map((tag) => (
+                  <span key={tag} className="chip small">
+                    {tag}
+                  </span>
+                ))}
+                {t.note && <span className="note-preview">{t.note}</span>}
+              </div>
+            )}
             <div className="card-actions">
               <button className="icon-btn" onClick={() => onEdit(t)} aria-label="Edit trade">
                 ✎

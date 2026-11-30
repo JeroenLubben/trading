@@ -1,4 +1,13 @@
 export type Direction = 'long' | 'short'
+export type TagCategory = 'mistake' | 'setup' | 'mindset' | 'market'
+
+export interface TagOption {
+  id: string
+  user_id: string
+  category: TagCategory
+  label: string
+  created_at: string
+}
 
 export interface Trade {
   id: string
@@ -14,6 +23,8 @@ export interface Trade {
   take_profit: number | null
   risk_amount: number | null
   realized_pnl: number | null
+  tags: string[]
+  note: string | null
   created_at: string
 }
 
