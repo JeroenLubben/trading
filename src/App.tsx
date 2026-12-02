@@ -10,6 +10,18 @@ import type { Trade } from './types'
 import './App.css'
 
 type Tab = 'log' | 'analytics'
+type Mode = 'live' | 'training'
+
+const MODE_STORAGE_KEY = 'trading-log-mode'
+
+function loadStoredMode(): Mode {
+  try {
+    const stored = localStorage.getItem(MODE_STORAGE_KEY)
+    return stored === 'training' ? 'training' : 'live'
+  } catch {
+    return 'live'
+  }
+}
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -20,6 +32,7 @@ function App() {
   const [showForm, setShowForm] = useState(false)
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null)
   const [showManageTags, setShowManageTags] = useState(false)
+  const [mode, setMode] = useState<Mode>(loadStoredMode)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -48,23 +61,46 @@ function App() {
     loadTrades()
   }, [loadTrades])
 
+  const selectMode = (next: Mode) => {
+    setMode(next)
+    try {
+      localStorage.setItem(MODE_STORAGE_KEY, next)
+    } catch {
+      // ignore — mode just won't persist across reloads
+    }
+  }
+
   if (authLoading) return <div className="centered">Loading…</div>
   if (!session) return <Auth />
 
+  // Training-ness is read client-side so the log still works even before the
+  // is_training migration has been run — every trade just reads as "live".
+  const visibleTrades = trades.filter((t) => (t.is_training ?? false) === (mode === 'training'))
+
   return (
-    <div className="app">
+    <div className={`app ${mode === 'training' ? 'training-mode' : ''}`}>
       <header className="app-header">
-        <h1>Trading Log</h1>
-        <div className="header-actions">
-          <button
-            className="icon-btn"
-            onClick={() => setShowManageTags(true)}
-            aria-label="Manage tags"
-          >
-            ⚙
+        <div className="app-header-top">
+          <h1>Trading Log</h1>
+          <div className="header-actions">
+            <button
+              className="icon-btn"
+              onClick={() => setShowManageTags(true)}
+              aria-label="Manage tags"
+            >
+              ⚙
+            </button>
+            <button className="text-btn" onClick={() => supabase.auth.signOut()}>
+              Sign out
+            </button>
+          </div>
+        </div>
+        <div className="mode-toggle">
+          <button className={mode === 'live' ? 'active' : ''} onClick={() => selectMode('live')}>
+            Live
           </button>
-          <button className="text-btn" onClick={() => supabase.auth.signOut()}>
-            Sign out
+          <button className={mode === 'training' ? 'active' : ''} onClick={() => selectMode('training')}>
+            Training
           </button>
         </div>
       </header>
@@ -76,6 +112,7 @@ function App() {
           <TradeForm
             userId={session.user.id}
             trade={editingTrade ?? undefined}
+            isTraining={mode === 'training'}
             onSaved={() => {
               setShowForm(false)
               setEditingTrade(null)
@@ -90,10 +127,19 @@ function App() {
           tradesLoading ? (
             <p className="empty-state">Loading trades…</p>
           ) : (
-            <TradeList trades={trades} onChanged={loadTrades} onEdit={setEditingTrade} />
+            <TradeList
+              trades={visibleTrades}
+              onChanged={loadTrades}
+              onEdit={setEditingTrade}
+              emptyMessage={
+                mode === 'training'
+                  ? 'No practice trades yet. Tap "+ Log trade" to add one from your replay/practice session.'
+                  : undefined
+              }
+            />
           )
         ) : (
-          <Analytics trades={trades} />
+          <Analytics trades={visibleTrades} />
         )}
       </main>
 

@@ -16,6 +16,7 @@ create table if not exists trades (
   realized_pnl numeric,
   tags text[] not null default '{}',
   note text,
+  is_training boolean not null default false,
   created_at timestamptz not null default now()
 );
 

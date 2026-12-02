@@ -25,6 +25,7 @@ export interface Trade {
   realized_pnl: number | null
   tags: string[]
   note: string | null
+  is_training: boolean
   created_at: string
 }
 

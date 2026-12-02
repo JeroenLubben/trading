@@ -13,16 +13,66 @@
   margin: 0 auto;
 }
 
+/* Training mode retints the whole app via the shared --accent tokens, so
+   the FAB, chips, R-badges etc. all shift color automatically — a strong,
+   hard-to-miss signal that you're not looking at real trades. */
+.app.training-mode {
+  --accent: #f59e0b;
+  --accent-bg: rgba(245, 158, 11, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  .app.training-mode {
+    --accent: #fbbf24;
+    --accent-bg: rgba(251, 191, 36, 0.18);
+  }
+}
+
 .app-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.2s ease;
+}
+
+.app.training-mode .app-header {
+  background: var(--accent-bg);
+}
+
+.app-header-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
 }
 
 .app-header h1 {
   font-size: 20px;
+}
+
+.mode-toggle {
+  display: flex;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.mode-toggle button {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mode-toggle button.active {
+  background: var(--accent);
+  color: #fff;
 }
 
 .text-btn {
@@ -115,6 +165,18 @@
 }
 
 /* Trade form */
+.training-badge {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
 .trade-form {
   display: flex;
   flex-direction: column;

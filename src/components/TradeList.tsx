@@ -6,12 +6,13 @@ interface Props {
   trades: Trade[]
   onChanged: () => void
   onEdit: (trade: Trade) => void
+  emptyMessage?: string
 }
 
 const fmtMoney = (v: number | null) =>
   v == null ? '—' : `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`
 
-export function TradeList({ trades, onChanged, onEdit }: Props) {
+export function TradeList({ trades, onChanged, onEdit, emptyMessage }: Props) {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this trade?')) return
     const { error } = await supabase.from('trades').delete().eq('id', id)
@@ -23,7 +24,11 @@ export function TradeList({ trades, onChanged, onEdit }: Props) {
   }
 
   if (trades.length === 0) {
-    return <p className="empty-state">No trades logged yet. Tap "+ Log trade" to add your first one.</p>
+    return (
+      <p className="empty-state">
+        {emptyMessage ?? 'No trades logged yet. Tap "+ Log trade" to add your first one.'}
+      </p>
+    )
   }
 
   return (

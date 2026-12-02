@@ -67,9 +67,19 @@ strategy, mindset/emotion, market conditions) but the tags themselves are
 entirely user-managed — add/remove them from the "Manage tags" screen (gear
 icon in the header), no code changes needed.
 
+A **Live / Training** toggle in the header switches which trades the Log and
+Analytics tabs show. Training trades (`is_training = true`) use the same
+fields, tags, and math as live trades — they're meant for practice reps (e.g.
+logging trades you took during a chart-replay practice session) so you can
+build pattern-recognition data without needing a lot of live trades. The two
+are kept strictly separate: editing a trade never changes its live/training
+status, only how it was created does.
+
 This is intentionally a small, personal-scope v1 — no shared/multi-user
-features, no broker integration. Easy things to add later: CSV export,
-tag-based analytics breakdowns.
+features, no broker integration, no in-app chart replay (practice happens in
+whatever charting tool you already use; this just logs/tags the result).
+Easy things to add later: CSV export, tag-based analytics breakdowns,
+live-vs-training comparison views.
 
 ## Updating an already-deployed database
 
@@ -96,4 +106,7 @@ alter table tag_options enable row level security;
 create policy "Users can view their own tag options" on tag_options for select using (auth.uid() = user_id);
 create policy "Users can insert their own tag options" on tag_options for insert with check (auth.uid() = user_id);
 create policy "Users can delete their own tag options" on tag_options for delete using (auth.uid() = user_id);
+
+-- training mode (practice trades, kept separate from live stats)
+alter table trades add column if not exists is_training boolean not null default false;
 ```

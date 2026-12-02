@@ -12,6 +12,7 @@ const nowHM = () => new Date().toTimeString().slice(0, 5)
 interface Props {
   userId: string
   trade?: Trade
+  isTraining: boolean
   onSaved: () => void
   onCancel: () => void
 }
@@ -122,7 +123,7 @@ function recalc(next: FormState): FormState {
 
 const toNumber = (v: string): number | null => (v.trim() === '' ? null : Number(v))
 
-export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
+export function TradeForm({ userId, trade, isTraining, onSaved, onCancel }: Props) {
   const isEdit = trade != null
   const [form, setForm] = useState<FormState>(trade ? formFromTrade(trade) : emptyForm())
   const [saving, setSaving] = useState(false)
@@ -166,6 +167,9 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
       realized_pnl: toNumber(form.realized_pnl),
       tags: form.tags,
       note: form.note.trim() || null,
+      // Edits never reclassify a trade's live/training status — only new
+      // trades are stamped with the mode the app was in when logged.
+      is_training: isEdit ? trade.is_training : isTraining,
     }
 
     const save = (p: Partial<typeof payload>) =>
@@ -175,11 +179,24 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
 
     let { error: saveError } = await save(payload)
 
-    // tags/note columns may not exist yet (migration not run) — fall back to
-    // saving the rest of the trade rather than blocking on it entirely.
-    if (saveError && /column/i.test(saveError.message) && /tags|note/i.test(saveError.message)) {
-      const { tags: _tags, note: _note, ...corePayload } = payload
-      ;({ error: saveError } = await save(corePayload))
+    if (saveError && /column/i.test(saveError.message)) {
+      const missingIsTraining = /is_training/i.test(saveError.message)
+      const missingTagsOrNote = /tags|note/i.test(saveError.message)
+
+      // Dropping is_training silently would mislabel a practice trade as a
+      // real one (or vice versa) — refuse instead of saving it wrong.
+      if (missingIsTraining && payload.is_training) {
+        setSaving(false)
+        setError(
+          'Training mode needs one more database step before practice trades can be saved — see "Updating an already-deployed database" in the README.',
+        )
+        return
+      }
+
+      if (missingTagsOrNote || missingIsTraining) {
+        const { tags: _tags, note: _note, is_training: _isTraining, ...corePayload } = payload
+        ;({ error: saveError } = await save(corePayload))
+      }
     }
 
     setSaving(false)
@@ -192,7 +209,10 @@ export function TradeForm({ userId, trade, onSaved, onCancel }: Props) {
 
   return (
     <form className="trade-form" onSubmit={handleSubmit}>
-      <h2>{isEdit ? 'Edit trade' : 'Log a trade'}</h2>
+      <h2>
+        {isEdit ? 'Edit trade' : 'Log a trade'}
+        {(isEdit ? trade.is_training : isTraining) && <span className="training-badge">Training</span>}
+      </h2>
 
       <div className="field-row">
         <label>
