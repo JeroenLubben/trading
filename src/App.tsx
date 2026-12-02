@@ -6,6 +6,7 @@ import { TradeForm } from './components/TradeForm'
 import { TradeList } from './components/TradeList'
 import { Analytics } from './components/Analytics'
 import { ManageTags } from './components/ManageTags'
+import { downloadCsv, tradesToCsv } from './lib/csv'
 import type { Trade } from './types'
 import './App.css'
 
@@ -70,6 +71,11 @@ function App() {
     }
   }
 
+  const handleExport = () => {
+    const date = new Date().toISOString().slice(0, 10)
+    downloadCsv(`trading-log-${date}.csv`, tradesToCsv(trades))
+  }
+
   if (authLoading) return <div className="centered">Loading…</div>
   if (!session) return <Auth />
 
@@ -83,6 +89,9 @@ function App() {
         <div className="app-header-top">
           <h1>Trading Log</h1>
           <div className="header-actions">
+            <button className="icon-btn" onClick={handleExport} aria-label="Export CSV">
+              ⬇
+            </button>
             <button
               className="icon-btn"
               onClick={() => setShowManageTags(true)}
